@@ -1,0 +1,57 @@
+package com.auth.auth_api.controller;
+
+import com.auth.auth_api.dto.ApiResponse;
+import com.auth.auth_api.dto.LoginRequest;
+import com.auth.auth_api.dto.RegisterRequest;
+import com.auth.auth_api.dto.UserResponse;
+import com.auth.auth_api.entity.Users;
+import com.auth.auth_api.service.UserService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/auth")
+public class UsersController {
+
+    private final UserService userService;
+
+    public UsersController(UserService userService) {
+        this.userService = userService;
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<ApiResponse<UserResponse>> register(@RequestBody RegisterRequest request) {
+        try {
+            UserResponse response = userService.register(request);
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(new ApiResponse<>(true, "User registered successfully", response));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new ApiResponse<>(false, e.getMessage(), null));
+        }
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<ApiResponse<Boolean>> login(@RequestBody LoginRequest loginRequest) {
+        boolean isAuthenticated = userService.loginUser(loginRequest);
+
+        if (isAuthenticated) {
+            return ResponseEntity.ok(new ApiResponse<>(true, "Login successful", true));
+        } else {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(new ApiResponse<>(false, "Invalid credentials", false));
+        }
+    }
+
+    // Backward compatibility for existing endpoints
+    @PostMapping("/addUser")
+    public ResponseEntity<Users> addUser(@RequestBody Users user) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(userService.addUser(user));
+    }
+
+    @PostMapping("/loginUser")
+    public ResponseEntity<Boolean> loginUser(@RequestBody LoginRequest loginRequest) {
+        return ResponseEntity.ok(userService.loginUser(loginRequest));
+    }
+}

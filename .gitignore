@@ -1,0 +1,24 @@
+# Backend
+auth-api/target/
+auth-api/.mvn/wrapper/maven-wrapper.jar
+auth-api/HELP.md
+
+# Frontend
+auth-web/node_modules/
+auth-web/.angular/
+auth-web/dist/
+
+# IDE & Editors
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
