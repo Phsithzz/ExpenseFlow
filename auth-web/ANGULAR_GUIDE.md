@@ -1,132 +1,344 @@
-# 🧭 คู่มือเริ่มต้น Angular ฉบับมือใหม่ (จาก 0 สู่เข้าใจภาพรวม)
+# 🚀 คอร์สสอนเขียน Angular จาก 0: "อยากทำเว็บสักเว็บ ต้องสร้างไฟล์อะไร และเขียนยังไง?"
 
-> คู่มือนี้จัดทำขึ้นสำหรับผู้ที่ไม่เคยเขียน Angular มาก่อน และกำลังเปิดคลิปสอนเก่า (~5 ปีที่แล้ว) ควบคู่กับโปรเจกต์ **Angular 19+ (Modern Standalone)**
-
----
-
-## 1. Angular คืออะไร และทำงานอย่างไร?
-
-Angular เป็น **SPA (Single Page Application) Framework** ของ Google 
-* **ต่างจากเว็บแบบเดิมยังไง?** เว็บแบบเดิมเวลากดเปลี่ยนหน้า เบราว์เซอร์จะโหลดหน้า HTML ใหม่ทั้งหน้า (จอกระพริบขาว)
-* **Angular ทำงานยังไง?** มีไฟล์ HTML โหลดขึ้นมาเพียงไฟล์เดียว (`index.html`) จากนั้น Angular จะทำหน้าที่สลับสับเปลี่ยนชิ้นส่วนหน้าจอ (เรียกว่า **Component**) มาเสียบเข้า-ออกอย่างรวดเร็วโดยที่หน้าเว็บไม่ต้องรีเฟรชเลย
-* **การคุยกับ Spring Boot:** Angular จะส่งคำขอแบบเบื้องหลัง (HTTP Request: GET, POST) ไปที่ Spring Boot Backend (`http://localhost:8082/...`) แล้วรับ JSON มาอัปเดตหน้าจอทันที
+> **เป้าหมายของคู่มือนี้:** สอนวิธีคิด โครงสร้างไฟล์ และขั้นตอนลงมือเขียน Angular ตั้งแต่ยังไม่มีอะไรเลย จนได้เว็บที่มีระบบ **หน้า Login / Register** เชื่อมต่อกับ **Spring Boot Backend** ได้จริง
 
 ---
 
-## 2. ผ่าโครงสร้างโฟลเดอร์ใน `auth-web` (ทีละชิ้นแบบเข้าใจง่าย)
+## 1. ปรับวิธีคิดก่อน: Angular มองเว็บยังไง? (Mental Model)
+
+ถ้าเคยเขียนเว็บยุคก่อน:
+* มีไฟล์ `login.html`, `register.html`, `dashboard.html` หลาย ๆ ไฟล์
+* เวลาเขียน JavaScript ต้องคอยใช้ `document.getElementById('email').value` ไปดึงค่าจากช่องกรอก
+
+**แต่ในโลกของ Angular:**
+* **ทั้งเว็บมี HTML แค่หน้าเดียว** (`index.html`)
+* หน้าจอต่าง ๆ ถูกมองเป็น **"จิ๊กซอว์" เรียกว่า Component** เช่น:
+  * จิ๊กซอว์หน้า Login
+  * จิ๊กซอว์หน้า Register
+  * จิ๊กซอว์ Navbar
+* มี **Router (เครื่องสลับร่าง)** คอยดู URL บนเบราว์เซอร์:
+  * ถ้าผู้ใช้เข้า `/login` -> เอาจิ๊กซอว์ Login มาแปะ
+  * ถ้าผู้ใช้กดไป `/register` -> ถอด Login ออก แล้วเอา Register มาแปะแทน โดยที่**หน้าเว็บไม่กระพริบรีเฟรชเลยสักวินาทีเดียว**
+* **ไม่ต้องแตะ `document.getElementById` อีกต่อไป:** แค่ผูกตัวแปรใน TypeScript เข้ากับช่อง Input ใน HTML ผู้ใช้พิมพ์อะไร ตัวแปรในโค้ดจะเปลี่ยนตามอัตโนมัติ (Data Binding)
+
+---
+
+## 2. อยากทำเว็บสักเว็บ Angular ต้องมีไฟล์อะไรบ้าง? (4 เสาหลัก)
+
+ทุก ๆ เว็บไซต์ที่คุณจะสร้างใน Angular จะประกอบด้วย **4 ส่วนหลัก** เสมอ:
 
 ```text
-auth-web/
- ├── node_modules/       <-- คลังเก็บ Library ภายนอก (เหมือน ~/.m2 ใน Maven)
- ├── public/             <-- เก็บรูปภาพ, ไอคอน หรือไฟล์ Static ที่ไม่ต้องแปลง
- ├── src/                <-- โค้ดทั้งหมดของเราอยู่ที่นี่!
- │    ├── index.html     <-- หน้า HTML หน้าเดียวของทั้งระบบ
- │    ├── main.ts        <-- จุดเริ่มรันเว็บ (เหมือน public static void main ใน Java)
- │    ├── styles.css     <-- CSS ส่วนกลาง ใช้ได้กับทุกหน้าจอ
- │    └── app/           <-- หัวใจหลักของแอปพลิเคชัน
- │         ├── app.ts            <-- Component หลัก (Logic/TypeScript)
- │         ├── app.html          <-- Component หลัก (Template/HTML)
- │         ├── app.css           <-- สไตล์เฉพาะ Component หลัก
- │         ├── app.config.ts     <-- รวมการตั้งค่าระบบ (เช่น Router, HTTP)
- │         └── app.routes.ts     <-- จัดการเปลี่ยนหน้า URL (Routing)
- ├── angular.json        <-- ตั้งค่าโปรเจกต์ Angular ทั้งหมด
- └── package.json        <-- รายชื่อ Library และสคริปต์คำสั่งรัน (เหมือน pom.xml)
+src/app/
+ ├── models/        <-- 1. แบบจำลองข้อมูล (Interface / DTO) หน้าตาข้อมูลเป็นยังไง
+ ├── services/      <-- 2. หน่วยต่อท่อ API (Service) ยิงขอข้อมูลจาก Spring Boot
+ ├── pages/         <-- 3. หน้าจอแต่ละหน้า (Components) หน้าตา ปุ่ม ฟอร์ม
+ └── app.routes.ts  <-- 4. แผนที่บอกทาง (Router) URL ไหนเปิดหน้าไหน
 ```
 
----
-
-## 3. ทำความเข้าใจ Component (หน่วยย่อยที่สำคัญที่สุดใน Angular)
-
-ใน Angular หน้าจอทุกอย่างจะถูกสร้างจาก **Component** ต่อ ๆ กันเหมือนตัวต่อเลโก้
-
-1 Component ประกอบด้วย 3 ไฟล์เพื่อนซี้:
-1. **`*.ts` (TypeScript):** เป็น **"สมอง"** เก็บตัวแปร ฟังก์ชัน การคำนวณ และการเรียก API
-2. **`*.html`:** เป็น **"หน้าตา"** แสดงปุ่ม ฟอร์ม ตาราง
-3. **`*.css`:** เป็น **"เสื้อผ้า"** ตกแต่งเฉพาะหน้านั้น ๆ (ไม่กวนหน้าอื่น)
-
-### ตัวอย่างการส่งข้อมูลระหว่าง HTML กับ TS (Data Binding):
-* **แสดงค่าตัวแปรบนจอ (Interpolation):**
-  ```html
-  <h1>ยินดีต้อนรับคุณ {{ username }}</h1>
-  ```
-* **ดักจับการคลิก (Event Binding):**
-  ```html
-  <button (click)="onLogin()">เข้าสู่ระบบ</button>
-  ```
-* **ผูกค่าใน Input กับตัวแปรไป-กลับ (Two-way Binding):**
-  ```html
-  <input [(ngModel)]="email" placeholder="กรอกอีเมล" />
-  ```
-
----
-
-## 4. ตารางเทียบจุดต่าง: คลิป 5 ปีที่แล้ว (เก่า) VS สิ่งที่อยู่ในเครื่องคุณ (ใหม่)
-
-นี่คือจุดที่ทำให้คนดูคลิปเก่าสับสนที่สุด ให้ดูตารางนี้เป็นคัมภีร์แปลภาษาได้เลยครับ:
-
-| เรื่องที่ต้องทำ | ในคลิป 5 ปีที่แล้ว (NgModule) | ยุคปัจจุบันในเครื่องคุณ (Standalone / Signal) |
+เปรียบเทียบกับฝั่ง Spring Boot ให้เห็นภาพทันที:
+| ฝั่ง Spring Boot (Backend) | ฝั่ง Angular (Frontend) | หน้าที่ |
 | :--- | :--- | :--- |
-| **ไฟล์ `app.module.ts`** | เป็นศูนย์กลาง ต้องคอย import ทุกอย่างที่นี่ | **ถูกยกเลิกแล้ว** แต่ละ Component ดูแลตัวเอง |
-| **อยากเชื่อมต่อ API (HTTP)** | ไปแก้ที่ `app.module.ts`<br>ใส่ `HttpClientModule` | ไปแก้ที่ **`src/app/app.config.ts`**<br>ใส่ `provideHttpClient()` ใน `providers` |
-| **อยากใช้ฟอร์ม `[(ngModel)]`** | ไปแก้ที่ `app.module.ts`<br>ใส่ `FormsModule` | ไปแก้ที่ **`*.ts` ของหน้านั้นโดยตรง**<br>ใส่ `FormsModule` ใน `@Component({ imports: [FormsModule] })` |
-| **อยากสร้างหน้าใหม่** | ต้องสร้างและเอาชื่อไปลงทะเบียนใน `app.module.ts` | สร้าง Component ใหม่แล้วใช้งานได้ทันที |
-| **ตัวแปร State เก็บค่า** | ประกาศตรง ๆ เช่น `title = 'auth-web';` | ใช้ **Signal** เช่น `title = signal('auth-web');` (ช่วยให้เว็บเร็วขึ้น) |
+| `Users.java` (Entity / DTO) | `user.model.ts` (Interface) | กำหนดโครงสร้างข้อมูล |
+| `UserService.java` | `auth.service.ts` | ประมวลผลและดึงข้อมูล |
+| `UsersController.java` | `login.ts` (Component) | ตัวรับคำสั่งและส่งผลลัพธ์ |
+| Endpoint URL mapping | `app.routes.ts` | จัดการเส้นทาง URL |
 
 ---
 
-## 5. วิธีแก้ไฟล์ `app.config.ts` เพื่อให้ต่อ API กับ Spring Boot ได้ทันที
+## 3. ขั้นตอนลงมือทำเว็บจริงทีละสเต็ป (Step-by-Step)
 
-ในโปรเจกต์ `auth-web` ให้เปิดไฟล์ `src/app/app.config.ts` แล้วเพิ่ม `provideHttpClient()` ตามนี้:
+สมมติว่าเราจะทำระบบ **Login & Register** เชื่อมต่อกับ Backend ที่เราเพิ่งเขียนเสร็จ นี่คือขั้นตอนมาตรฐานที่โปรแกรมเมอร์ทำกันครับ:
+
+---
+
+### สเต็ปที่ 1: เปิดท่อให้ Angular ยิง HTTP ไปหา Backend ได้
+โดยปกติ Angular จะไม่เปิดฟังก์ชันยิง API ไว้ตั้งแต่แรก เราต้องสั่งเปิดในไฟล์คอนฟิกก่อน:
+
+📂 **เปิดไฟล์ `src/app/app.config.ts`** แล้วแก้ให้มี `provideHttpClient()`:
 
 ```typescript
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 import { provideClientHydration } from '@angular/platform-browser';
-import { provideHttpClient } from '@angular/common/http'; // 1. import ตัวนี้
+import { provideHttpClient } from '@angular/common/http'; // <-- 1. นำเข้าตัวนี้
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     provideClientHydration(),
-    provideHttpClient() // 2. เพิ่มตัวนี้ลงใน providers
+    provideHttpClient() // <-- 2. ใส่ตัวนี้ลงไปใน providers
   ]
 };
 ```
-*(เมื่อใส่บรรทัดนี้แล้ว คุณจะสามารถฉีด `HttpClient` เข้ามาใช้ยิง POST ไปหา Spring Boot ได้ทันที เหมือนในคลิปสอนเป๊ะ ๆ)*
 
 ---
 
-## 6. คำสั่ง Terminal สำคัญที่ต้องใช้บ่อย
+### สเต็ปที่ 2: สร้าง Model (หน้าตาข้อมูล ให้ตรงกับ Backend)
+สร้างไฟล์ไว้บอก TypeScript ว่า ข้อมูลที่เราจะส่งไป Spring Boot มีฟิลด์อะไรบ้าง (เหมือน DTO)
 
-เปิด Terminal ในโฟลเดอร์ `auth-web`:
+📂 **สร้างไฟล์ `src/app/models/auth.model.ts`**:
 
-1. **สั่งรันหน้าเว็บ:**
-   ```bash
-   npm start
-   # หรือ ng serve
-   ```
-   จากนั้นเปิดเบราว์เซอร์ไปที่: `http://localhost:4200`
+```typescript
+// ตรงกับ LoginRequest ใน Java
+export interface LoginRequest {
+  userId: string;
+  password: string;
+}
 
-2. **สั่งสร้าง Component ใหม่ (เช่น หน้า Login / Register):**
-   ```bash
-   npx ng g c components/login
-   npx ng g c components/register
-   ```
-   *(มันจะสร้างโฟลเดอร์พร้อมไฟล์ html, css, ts ให้ครบเซ็ต)*
+// ตรงกับ RegisterRequest ใน Java
+export interface RegisterRequest {
+  email: string;
+  name: string;
+  password: string;
+}
 
-3. **สั่งสร้าง Service สำหรับคุยกับ Backend:**
-   ```bash
-   npx ng g s services/auth
-   ```
-   *(จะได้ไฟล์ `auth.service.ts` สำหรับเขียนฟังก์ชันยิง API ไปที่ Spring Boot)*
+// ตรงกับ ApiResponse ใน Java
+export interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T;
+}
+```
 
 ---
 
-## 7. ลำดับขั้นตอนแนะนำสำหรับการทำระบบ Auth
+### สเต็ปที่ 3: สร้าง Service (ตัวแทนคุยกับ Backend)
+ใน Angular เราจะไม่เขียนโค้ดยิง API ในหน้าจอตรง ๆ แต่จะรวมไว้ใน **Service** เพื่อให้เรียกใช้ง่ายและเป็นระเบียบ
 
-1. **เปิดรัน Backend (Spring Boot)** ไว้ที่ Port `8082`
-2. **สร้าง Service ใน Angular:** สำหรับยิง `http.post('http://localhost:8082/api/auth/register', data)` และ `login`
-3. **สร้างหน้า Login & Register:** ออกแบบ UI สวย ๆ แล้วผูกฟังก์ชันคลิกกับ Service
-4. **ตั้งค่า Routing ใน `app.routes.ts`:** กำหนดให้ `/login` เปิดหน้า Login และ `/register` เปิดหน้า Register
+รันคำสั่งใน Terminal:
+```bash
+npx ng g s services/auth
+```
+*(จะได้ไฟล์ `src/app/services/auth.service.ts`)*
+
+📂 **เขียนโค้ดใน `src/app/services/auth.service.ts`**:
+
+```typescript
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { ApiResponse, LoginRequest, RegisterRequest } from '../models/auth.model';
+
+@Injectable({
+  providedIn: 'root' // ให้ Angular จัดการสร้าง Service ตัวนี้ตัวเดียวทั้งระบบ
+})
+export class AuthService {
+  // ฉีด HttpClient เข้ามาใช้งาน
+  private http = inject(HttpClient);
+
+  // URL ของ Spring Boot Backend ที่เราตั้งไว้ที่ Port 8082
+  private apiUrl = 'http://localhost:8082/api/auth';
+
+  // ฟังก์ชันสมัครสมาชิก
+  register(data: RegisterRequest): Observable<ApiResponse<any>> {
+    return this.http.post<ApiResponse<any>>(`${this.apiUrl}/register`, data);
+  }
+
+  // ฟังก์ชันเข้าสู่ระบบ
+  login(data: LoginRequest): Observable<ApiResponse<boolean>> {
+    return this.http.post<ApiResponse<boolean>>(`${this.apiUrl}/login`, data);
+  }
+}
+```
+
+---
+
+### สเต็ปที่ 4: สร้างหน้าจอ (Components)
+เราจะสร้าง 2 หน้า คือหน้า **Login** และ **Register**
+
+รันคำสั่งใน Terminal:
+```bash
+npx ng g c pages/login
+npx ng g c pages/register
+```
+*(มันจะสร้างโฟลเดอร์ `login` และ `register` ภายในมีไฟล์ `.ts`, `.html`, `.css` ให้พร้อม)*
+
+---
+
+### สเต็ปที่ 5: เขียนโค้ดหน้า Login (สมอง + หน้าตา)
+
+#### 1) ฝั่งสมอง 📂 `src/app/pages/login/login.ts` (หรือ `login.component.ts`):
+```typescript
+import { Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms'; // สำคัญ: ต้องนำเข้าเพื่อใช้ [(ngModel)]
+import { Router, RouterLink } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
+import { LoginRequest } from '../../models/auth.model';
+
+@Component({
+  selector: 'app-login',
+  imports: [FormsModule, RouterLink], // นำเข้าเครื่องมือที่หน้านี้ต้องใช้
+  templateUrl: './login.html',
+  styleUrl: './login.css'
+})
+export class Login {
+  private authService = inject(AuthService);
+  private router = inject(Router);
+
+  // ตัวแปรเก็บค่าจากช่องกรอก
+  loginData: LoginRequest = {
+    userId: '',
+    password: ''
+  };
+
+  // ตัวแปรเก็บสถานะแจ้งเตือน (ใช้ signal ยุคใหม่)
+  errorMessage = signal('');
+  isLoading = signal(false);
+
+  onLogin() {
+    this.errorMessage.set('');
+    this.isLoading.set(true);
+
+    // เรียก Service ที่เราสร้างไว้ในสเต็ป 3
+    this.authService.login(this.loginData).subscribe({
+      next: (response) => {
+        this.isLoading.set(false);
+        if (response.success) {
+          alert('เข้าสู่ระบบสำเร็จ!');
+          // เมื่อล็อกอินผ่าน สั่งเปลี่ยนหน้าไปหน้าแรก
+          this.router.navigate(['/']);
+        }
+      },
+      error: (err) => {
+        this.isLoading.set(false);
+        this.errorMessage.set('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
+      }
+    });
+  }
+}
+```
+
+#### 2) ฝั่งหน้าตา 📂 `src/app/pages/login/login.html` (หรือ `login.component.html`):
+```html
+<div class="login-container">
+  <h2>เข้าสู่ระบบ (Login)</h2>
+
+  <!-- กล่องแสดง Error ถ้ามีข้อความผิดพลาด -->
+  @if (errorMessage()) {
+    <div class="error-box">{{ errorMessage() }}</div>
+  }
+
+  <form (ngSubmit)="onLogin()">
+    <div class="form-group">
+      <label>อีเมล / User ID:</label>
+      <!-- [(ngModel)] จะผูกค่าที่พิมพ์เข้ากับตัวแปร loginData.userId ใน TS ทันที -->
+      <input type="text" [(ngModel)]="loginData.userId" name="userId" required />
+    </div>
+
+    <div class="form-group">
+      <label>รหัสผ่าน:</label>
+      <input type="password" [(ngModel)]="loginData.password" name="password" required />
+    </div>
+
+    <button type="submit" [disabled]="isLoading()">
+      {{ isLoading() ? 'กำลังเข้าสู่ระบบ...' : 'เข้าสู่ระบบ' }}
+    </button>
+  </form>
+
+  <p>ยังไม่มีบัญชีใช่ไหม? <a routerLink="/register">สมัครสมาชิกที่นี่</a></p>
+</div>
+```
+
+---
+
+### สเต็ปที่ 6: ผูกแผนที่นำทาง (Routing) ให้เปิดหน้าได้ตาม URL
+เพื่อให้เบราว์เซอร์รู้ว่า เข้า URL ไหนให้เอา Component ตัวไหนมาแสดง
+
+📂 **เปิดไฟล์ `src/app/app.routes.ts`**:
+
+```typescript
+import { Routes } from '@angular/router';
+import { Login } from './pages/login/login';
+import { Register } from './pages/register/register';
+
+export const routes: Routes = [
+  { path: '', redirectTo: 'login', pathMatch: 'full' }, // เข้าเว็บเฉย ๆ ให้เด้งไปหน้า login
+  { path: 'login', component: Login },                  // URL: /login
+  { path: 'register', component: Register },            // URL: /register
+];
+```
+
+---
+
+### สเต็ปที่ 7: จุดฉายภาพหน้าจอหลัก (`<router-outlet />`)
+ไฟล์ `src/app/app.html` คือกรอบใหญ่สุดของเว็บ เราต้องบอก Angular ว่า *"เอาจิ๊กซอว์หน้าที่กำลังเปิดอยู่ มาฉายลงตรงนี้นะ"*
+
+📂 **เปิดไฟล์ `src/app/app.html`**:
+ลบโค้ดเริ่มต้นที่ Angular ให้มาออกทั้งหมด แล้วเหลือไว้แค่นี้:
+
+```html
+<!-- จิ๊กซอว์ของหน้า Login หรือ Register จะถูกนำมาสลับฉายตรงแท็กนี้ -->
+<main>
+  <router-outlet></router-outlet>
+</main>
+```
+
+---
+
+## 4. สรุปไวยากรณ์ HTML ใน Angular ที่คุณต้องใช้ 90% ของชีวิต (Cheat Sheet)
+
+เวลาเขียน Angular ในไฟล์ HTML คุณจะเจอสัญลักษณ์พวกนี้บ่อยที่สุด:
+
+1. **`{{ ตัวแปร }}` (Interpolation):** เอาตัวแปรใน TypeScript มาแสดงเป็นข้อความ
+   ```html
+   <p>สวัสดีคุณ {{ name }}</p>
+   ```
+2. **`[attribute]="ตัวแปร"` (Property Binding):** ส่งค่าไปคุมคุณสมบัติของ HTML แท็ก
+   ```html
+   <button [disabled]="isButtonDisabled">กด</button>
+   ```
+3. **`(event)="ฟังก์ชัน()"` (Event Binding):** ดักจับเหตุการณ์ เช่น การคลิก หรือส่งฟอร์ม
+   ```html
+   <button (click)="saveData()">บันทึก</button>
+   ```
+4. **`[(ngModel)]="ตัวแปร"` (Two-way Data Binding):** ผู้ใช้พิมพ์อะไรในกล่อง ตัวแปรในโค้ดเปลี่ยนตามทันที
+   ```html
+   <input [(ngModel)]="email" />
+   ```
+5. **`@if (เงื่อนไข) { ... } @else { ... }`:** สั่งแสดงหรือซ่อนบล็อกตามเงื่อนไข (แบบยุคใหม่)
+   ```html
+   @if (isLoggedIn) {
+     <button>ออกจากระบบ</button>
+   } @else {
+     <button>เข้าสู่ระบบ</button>
+   }
+   ```
+6. **`@for (item of items; track item.id) { ... }`:** วนลูปแสดงข้อมูลเป็นลิสต์
+   ```html
+   @for (user of usersList; track user.id) {
+     <li>{{ user.name }} ({{ user.email }})</li>
+   }
+   ```
+
+---
+
+## 5. เรื่องต้องระวังสุด ๆ ระหว่างต่อ Angular กับ Spring Boot: ปัญหา "CORS Error"
+
+เมื่อหน้าเว็บ Angular (`http://localhost:4200`) พยายามยิงไปหา Spring Boot (`http://localhost:8082`) 
+เบราว์เซอร์จะบล็อกคำขอทันทีและฟ้องว่าติด **CORS (Cross-Origin Resource Sharing)** เพราะคนละ Port กัน!
+
+**วิธีแก้ (ง่ายนิดเดียว):**
+เปิดไฟล์ Controller ใน Spring Boot (`UsersController.java`) แล้วแปะ Annotation นี้ไว้เหนือคลาส:
+
+```java
+@CrossOrigin(origins = "http://localhost:4200") // อนุญาตให้ Angular ยิงเข้ามาได้
+@RestController
+@RequestMapping("/api/auth")
+public class UsersController {
+    // ...
+}
+```
+
+---
+
+## 6. สรุป Workflow เวลาเริ่มทำฟีเจอร์ใหม่ใน Angular
+
+ทุกครั้งที่คุณคิดอยากทำหน้าใหม่ ให้จำ 4 สเต็ปสั้น ๆ นี้ไว้เสมอ:
+1. **คิดโครงสร้างข้อมูล** -> สร้าง Interface ใน `models/`
+2. **สร้างช่องทางยิง API** -> เพิ่มฟังก์ชันใน `services/`
+3. **สร้างหน้าจอ** -> รันคำสั่ง `ng g c pages/...` ออกแบบ HTML/CSS และเขียน Logic
+4. **ผูกเส้นทาง** -> นำ Component ไปใส่ใน `app.routes.ts`
+
+แค่นี้คุณก็สามารถสร้างเว็บด้วย Angular ได้ทุกหน้าตามต้องการแล้วครับ! 🎯
