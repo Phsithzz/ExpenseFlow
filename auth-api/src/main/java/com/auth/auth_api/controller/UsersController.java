@@ -34,14 +34,16 @@ public class UsersController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse<Boolean>> login(@RequestBody LoginRequest loginRequest) {
+    public ResponseEntity<ApiResponse<UserResponse>> login(@RequestBody LoginRequest loginRequest) {
         boolean isAuthenticated = userService.loginUser(loginRequest);
 
         if (isAuthenticated) {
-            return ResponseEntity.ok(new ApiResponse<>(true, "Login successful", true));
+            UserResponse userResponse = userService.getUserByEmail(loginRequest.getUserId())
+                    .orElse(new UserResponse(loginRequest.getUserId(), "User"));
+            return ResponseEntity.ok(new ApiResponse<>(true, "Login successful", userResponse));
         } else {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(new ApiResponse<>(false, "Invalid credentials", false));
+                    .body(new ApiResponse<>(false, "Invalid credentials", null));
         }
     }
 
