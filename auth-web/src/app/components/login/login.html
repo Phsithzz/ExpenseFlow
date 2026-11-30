@@ -1,1 +1,14 @@
-<p>login works!</p>
+<h2>Login</h2>
+
+<form [formGroup]="data" (ngSubmit)="onLogin()">
+    
+    <label for="email">User Id
+        <input type="email" id="email" placeholder="Please enter your email" formControlName="userId">
+    </label>
+
+    <label for="password">Password
+        <input type="password" id="password" placeholder="Please enter your password" formControlName="password">
+    </label>
+
+    <button type="submit">Login</button>
+</form>
