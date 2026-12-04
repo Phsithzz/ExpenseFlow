@@ -75,7 +75,7 @@ export class Dashboard implements OnInit {
     if (!user) return;
 
     this.loading.set(true);
-    this.txService.getTransactions(user.email).subscribe({
+    this.txService.getTransactions().subscribe({
       next: (res) => {
         if (res.success && res.data) {
           this.transactions.set(res.data);
@@ -87,7 +87,7 @@ export class Dashboard implements OnInit {
       }
     });
 
-    this.txService.getSummary(user.email).subscribe({
+    this.txService.getSummary().subscribe({
       next: (res) => {
         if (res.success && res.data) {
           this.summary.set(res.data);
@@ -132,8 +132,7 @@ export class Dashboard implements OnInit {
       type: formVal.type!,
       category: formVal.category!,
       transactionDate: formVal.transactionDate!,
-      note: formVal.note || undefined,
-      userEmail: user.email
+      note: formVal.note || undefined
     };
 
     this.txService.createTransaction(req).subscribe({
@@ -160,7 +159,7 @@ export class Dashboard implements OnInit {
 
     if (!confirm('Are you sure you want to delete this transaction?')) return;
 
-    this.txService.deleteTransaction(id, user.email).subscribe({
+    this.txService.deleteTransaction(id).subscribe({
       next: () => {
         this.loadData();
       }

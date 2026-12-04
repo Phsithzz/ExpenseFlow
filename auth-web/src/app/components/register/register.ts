@@ -30,7 +30,7 @@ export class Register {
     {
       name: new FormControl('', [Validators.required, Validators.minLength(2)]),
       email: new FormControl('', [Validators.required, Validators.email]),
-      password: new FormControl('', [Validators.required, Validators.minLength(6)]),
+      password: new FormControl('', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]),
       confirmPassword: new FormControl('', [Validators.required])
     },
     { validators: passwordMatchValidator }

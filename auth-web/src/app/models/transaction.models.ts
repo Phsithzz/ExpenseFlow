@@ -6,7 +6,6 @@ export interface Transaction {
   category: string;
   transactionDate: string;
   note?: string;
-  userEmail: string;
   createdAt?: string;
 }
 
@@ -17,7 +16,6 @@ export interface TransactionRequest {
   category: string;
   transactionDate: string;
   note?: string;
-  userEmail: string;
 }
 
 export interface ExpenseSummary {

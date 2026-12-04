@@ -17,7 +17,7 @@ export class Login {
   errorMessage = signal('');
 
   loginForm = new FormGroup({
-    userId: new FormControl('', [Validators.required, Validators.email]),
+    email: new FormControl('', [Validators.required, Validators.email]),
     password: new FormControl('', [Validators.required, Validators.minLength(4)])
   });
 
@@ -31,7 +31,7 @@ export class Login {
     this.errorMessage.set('');
 
     const credentials = {
-      userId: this.loginForm.value.userId!,
+      email: this.loginForm.value.email!,
       password: this.loginForm.value.password!
     };
 
