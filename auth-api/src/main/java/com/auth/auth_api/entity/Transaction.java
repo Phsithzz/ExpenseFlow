@@ -1,5 +1,6 @@
 package com.auth.auth_api.entity;
 
+import java.math.BigDecimal;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -15,11 +16,13 @@ public class Transaction {
     @Column(nullable = false)
     private String title;
 
-    @Column(nullable = false)
-    private Double amount;
+    /** Money as an exact decimal; DECIMAL(15,2) in the database. */
+    @Column(nullable = false, precision = 15, scale = 2)
+    private BigDecimal amount;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
-    private String type; // "EXPENSE" or "INCOME"
+    private TransactionType type;
 
     @Column(nullable = false, length = 50)
     private String category;
@@ -47,7 +50,7 @@ public class Transaction {
         }
     }
 
-    public Transaction(String title, Double amount, String type, String category, LocalDate transactionDate, String note, String userEmail) {
+    public Transaction(String title, BigDecimal amount, TransactionType type, String category, LocalDate transactionDate, String note, String userEmail) {
         this.title = title;
         this.amount = amount;
         this.type = type;
@@ -73,19 +76,19 @@ public class Transaction {
         this.title = title;
     }
 
-    public Double getAmount() {
+    public BigDecimal getAmount() {
         return amount;
     }
 
-    public void setAmount(Double amount) {
+    public void setAmount(BigDecimal amount) {
         this.amount = amount;
     }
 
-    public String getType() {
+    public TransactionType getType() {
         return type;
     }
 
-    public void setType(String type) {
+    public void setType(TransactionType type) {
         this.type = type;
     }
 

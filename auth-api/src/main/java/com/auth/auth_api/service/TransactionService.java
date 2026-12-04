@@ -2,12 +2,18 @@ package com.auth.auth_api.service;
 
 import com.auth.auth_api.dto.ExpenseSummaryResponse;
 import com.auth.auth_api.dto.TransactionRequest;
+import com.auth.auth_api.dto.TransactionResponse;
 import com.auth.auth_api.entity.Transaction;
+import com.auth.auth_api.entity.TransactionType;
 import com.auth.auth_api.repository.TransactionRepo;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.NoSuchElementException;
 
+/** Every method takes the owner's email from the token; nothing here trusts an email from the request. */
 @Service
 public class TransactionService {
 
@@ -17,55 +23,40 @@ public class TransactionService {
         this.transactionRepo = transactionRepo;
     }
 
-    public Transaction createTransaction(TransactionRequest req) {
-        if (req.getAmount() == null || req.getAmount() <= 0) {
-            throw new IllegalArgumentException("Amount must be greater than 0");
-        }
-        if (req.getTitle() == null || req.getTitle().trim().isEmpty()) {
-            throw new IllegalArgumentException("Title is required");
-        }
-
-        Transaction transaction = new Transaction(
-                req.getTitle().trim(),
-                req.getAmount(),
-                req.getType() != null ? req.getType().toUpperCase() : "EXPENSE",
-                req.getCategory() != null ? req.getCategory() : "Other",
-                req.getTransactionDate(),
-                req.getNote(),
-                req.getUserEmail()
-        );
-
-        return transactionRepo.save(transaction);
+    @Transactional
+    public TransactionResponse create(String ownerEmail, TransactionRequest req) {
+        String category = req.category() == null || req.category().isBlank() ? "Other" : req.category().trim();
+        Transaction saved = transactionRepo.save(new Transaction(req.title().trim(), req.amount(), req.type(), category,
+                req.transactionDate(), req.note(), ownerEmail));
+        return TransactionResponse.from(saved);
     }
 
-    public List<Transaction> getTransactionsByUser(String userEmail) {
-        return transactionRepo.findByUserEmailOrderByTransactionDateDescCreatedAtDesc(userEmail);
+    @Transactional(readOnly = true)
+    public List<TransactionResponse> list(String ownerEmail) {
+        return transactionRepo.findByUserEmailOrderByTransactionDateDescCreatedAtDesc(ownerEmail).stream()
+                .map(TransactionResponse::from).toList();
     }
 
-    public boolean deleteTransaction(Long id, String userEmail) {
-        return transactionRepo.findByIdAndUserEmail(id, userEmail)
-                .map(t -> {
-                    transactionRepo.delete(t);
-                    return true;
-                })
-                .orElse(false);
+    /** Someone else's id answers the same as a missing one, so ids of other users are not revealed. */
+    @Transactional
+    public void delete(String ownerEmail, Long id) {
+        Transaction t = transactionRepo.findByIdAndUserEmail(id, ownerEmail)
+                .orElseThrow(() -> new NoSuchElementException("Transaction not found"));
+        transactionRepo.delete(t);
     }
 
-    public ExpenseSummaryResponse getSummary(String userEmail) {
-        List<Transaction> transactions = transactionRepo.findByUserEmailOrderByTransactionDateDescCreatedAtDesc(userEmail);
-
-        double totalIncome = 0.0;
-        double totalExpense = 0.0;
-
-        for (Transaction t : transactions) {
-            if ("INCOME".equalsIgnoreCase(t.getType())) {
-                totalIncome += t.getAmount();
+    @Transactional(readOnly = true)
+    public ExpenseSummaryResponse summary(String ownerEmail) {
+        List<Transaction> all = transactionRepo.findByUserEmailOrderByTransactionDateDescCreatedAtDesc(ownerEmail);
+        BigDecimal income = BigDecimal.ZERO;
+        BigDecimal expense = BigDecimal.ZERO;
+        for (Transaction t : all) {
+            if (t.getType() == TransactionType.INCOME) {
+                income = income.add(t.getAmount());
             } else {
-                totalExpense += t.getAmount();
+                expense = expense.add(t.getAmount());
             }
         }
-
-        double balance = totalIncome - totalExpense;
-        return new ExpenseSummaryResponse(totalIncome, totalExpense, balance, transactions.size());
+        return new ExpenseSummaryResponse(income, expense, income.subtract(expense), all.size());
     }
 }

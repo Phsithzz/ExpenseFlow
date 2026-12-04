@@ -1,83 +1,22 @@
 package com.auth.auth_api.dto;
 
+import com.auth.auth_api.entity.TransactionType;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
+import jakarta.validation.constraints.Size;
+
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
-public class TransactionRequest {
-
-    private String title;
-    private Double amount;
-    private String type; // "EXPENSE" or "INCOME"
-    private String category;
-    private LocalDate transactionDate;
-    private String note;
-    private String userEmail;
-
-    public TransactionRequest() {
-    }
-
-    public TransactionRequest(String title, Double amount, String type, String category, LocalDate transactionDate, String note, String userEmail) {
-        this.title = title;
-        this.amount = amount;
-        this.type = type;
-        this.category = category;
-        this.transactionDate = transactionDate;
-        this.note = note;
-        this.userEmail = userEmail;
-    }
-
-    public String getTitle() {
-        return title;
-    }
-
-    public void setTitle(String title) {
-        this.title = title;
-    }
-
-    public Double getAmount() {
-        return amount;
-    }
-
-    public void setAmount(Double amount) {
-        this.amount = amount;
-    }
-
-    public String getType() {
-        return type;
-    }
-
-    public void setType(String type) {
-        this.type = type;
-    }
-
-    public String getCategory() {
-        return category;
-    }
-
-    public void setCategory(String category) {
-        this.category = category;
-    }
-
-    public LocalDate getTransactionDate() {
-        return transactionDate;
-    }
-
-    public void setTransactionDate(LocalDate transactionDate) {
-        this.transactionDate = transactionDate;
-    }
-
-    public String getNote() {
-        return note;
-    }
-
-    public void setNote(String note) {
-        this.note = note;
-    }
-
-    public String getUserEmail() {
-        return userEmail;
-    }
-
-    public void setUserEmail(String userEmail) {
-        this.userEmail = userEmail;
-    }
+/** No owner field: the owner is always the signed-in user from the token. */
+public record TransactionRequest(
+        @NotBlank @Size(max = 100) String title,
+        @NotNull @DecimalMin("0.01") @Digits(integer = 13, fraction = 2) BigDecimal amount,
+        @NotNull TransactionType type,
+        @Size(max = 50) String category,
+        @PastOrPresent LocalDate transactionDate,
+        @Size(max = 255) String note) {
 }

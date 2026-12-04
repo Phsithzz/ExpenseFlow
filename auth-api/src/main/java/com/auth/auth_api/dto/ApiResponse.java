@@ -1,46 +1,22 @@
 package com.auth.auth_api.dto;
 
-public class ApiResponse<T> {
+import com.fasterxml.jackson.annotation.JsonInclude;
 
-    private boolean success;
-    private String message;
-    private T data;
+import java.util.Map;
 
-    public ApiResponse() {
+/** Every endpoint answers in this shape; "errors" lists invalid fields and only appears on a 400. */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public record ApiResponse<T>(boolean success, String message, T data, Map<String, String> errors) {
+
+    public static <T> ApiResponse<T> ok(String message, T data) {
+        return new ApiResponse<>(true, message, data, null);
     }
 
-    public ApiResponse(boolean success, String message) {
-        this.success = success;
-        this.message = message;
+    public static <T> ApiResponse<T> fail(String message) {
+        return new ApiResponse<>(false, message, null, null);
     }
 
-    public ApiResponse(boolean success, String message, T data) {
-        this.success = success;
-        this.message = message;
-        this.data = data;
-    }
-
-    public boolean isSuccess() {
-        return success;
-    }
-
-    public void setSuccess(boolean success) {
-        this.success = success;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
-    }
-
-    public T getData() {
-        return data;
-    }
-
-    public void setData(T data) {
-        this.data = data;
+    public static <T> ApiResponse<T> invalid(Map<String, String> errors) {
+        return new ApiResponse<>(false, "Some fields are invalid", null, errors);
     }
 }

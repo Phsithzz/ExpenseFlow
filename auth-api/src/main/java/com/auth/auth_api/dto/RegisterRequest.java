@@ -1,41 +1,12 @@
 package com.auth.auth_api.dto;
 
-public class RegisterRequest {
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
-    private String email;
-    private String name;
-    private String password;
-
-    public RegisterRequest() {
-    }
-
-    public RegisterRequest(String email, String name, String password) {
-        this.email = email;
-        this.name = name;
-        this.password = password;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public void setPassword(String password) {
-        this.password = password;
-    }
+/** BCrypt only uses the first 72 bytes of a password, hence the upper limit. */
+public record RegisterRequest(
+        @NotBlank @Email @Size(max = 120) String email,
+        @NotBlank @Size(max = 80) String name,
+        @NotBlank @Size(min = 8, max = 72) String password) {
 }

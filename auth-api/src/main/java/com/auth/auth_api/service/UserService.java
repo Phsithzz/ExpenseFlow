@@ -1,52 +1,54 @@
 package com.auth.auth_api.service;
 
+import com.auth.auth_api.dto.AuthResponse;
 import com.auth.auth_api.dto.LoginRequest;
 import com.auth.auth_api.dto.RegisterRequest;
 import com.auth.auth_api.dto.UserResponse;
 import com.auth.auth_api.entity.Users;
+import com.auth.auth_api.exception.EmailAlreadyRegisteredException;
 import com.auth.auth_api.repository.UsersRepo;
+import com.auth.auth_api.security.JwtService;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Optional;
+import java.util.Locale;
 
 @Service
 public class UserService {
 
     private final UsersRepo usersRepo;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
-    public UserService(UsersRepo usersRepo) {
+    public UserService(UsersRepo usersRepo, PasswordEncoder passwordEncoder, JwtService jwtService) {
         this.usersRepo = usersRepo;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
+    /** Creates a new account; an existing email is refused, never overwritten. */
+    @Transactional
     public UserResponse register(RegisterRequest request) {
-        if (usersRepo.existsById(request.getEmail())) {
-            throw new IllegalArgumentException("Email already registered: " + request.getEmail());
+        String email = normalize(request.email());
+        if (usersRepo.existsByEmail(email)) {
+            throw new EmailAlreadyRegisteredException(email);
         }
-
-        Users user = new Users(request.getEmail(), request.getName(), request.getPassword());
-        Users savedUser = usersRepo.save(user);
-
-        return new UserResponse(savedUser.getEmail(), savedUser.getName());
+        Users saved = usersRepo.save(new Users(email, request.name().trim(), passwordEncoder.encode(request.password())));
+        return new UserResponse(saved.getEmail(), saved.getName());
     }
 
-    // Support existing addUser method
-    public Users addUser(Users user) {
-        return usersRepo.save(user);
+    /** Checks the password against its BCrypt hash and issues a token. Same error for unknown email and wrong password. */
+    public AuthResponse login(LoginRequest request) {
+        Users user = usersRepo.findByEmail(normalize(request.email()))
+                .filter(u -> passwordEncoder.matches(request.password(), u.getPassword()))
+                .orElseThrow(() -> new BadCredentialsException("bad credentials"));
+        return new AuthResponse(jwtService.issue(user.getEmail(), user.getName()), jwtService.lifetimeSeconds(),
+                user.getEmail(), user.getName());
     }
 
-    public boolean loginUser(LoginRequest loginRequest) {
-        Optional<Users> userOpt = usersRepo.findById(loginRequest.getUserId());
-
-        if (userOpt.isEmpty()) {
-            return false;
-        }
-
-        Users user = userOpt.get();
-        return user.getPassword().equals(loginRequest.getPassword());
-    }
-
-    public Optional<UserResponse> getUserByEmail(String email) {
-        return usersRepo.findById(email)
-                .map(u -> new UserResponse(u.getEmail(), u.getName()));
+    private static String normalize(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 }
