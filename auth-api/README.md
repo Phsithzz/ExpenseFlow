@@ -1,3 +1,3 @@
-# LoginRegisterFlow
+# ExpenseFlow API
 
-Spring Boot Authentication & Registration API with Spring Data JPA and MySQL.
+Spring Boot REST API for ExpenseFlow. See the [root README](../README.md) for setup, the API and how security works.
