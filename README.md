@@ -47,7 +47,7 @@ Every response has the shape `{ success, message, data }`, plus `errors` (field 
 
 ## Run it locally
 
-**1. API** (`auth-api`, port 8082). Create a MySQL database, then either set environment variables
+**1. API** (`expense-api`, port 8082). Create a MySQL database, then either set environment variables
 
 ```bash
 DB_URL=jdbc:mysql://localhost:3306/expenseflow
@@ -56,20 +56,20 @@ DB_PASSWORD=your-password
 JWT_SECRET=any-random-string-of-at-least-32-characters
 ```
 
-or put the same values as Spring properties in `auth-api/src/main/resources/application-local.properties`
+or put the same values as Spring properties in `expense-api/src/main/resources/application-local.properties`
 (`spring.datasource.password=...`, `app.jwt.secret=...`). Git ignores that file. Then:
 
 ```bash
-cd auth-api
+cd expense-api
 ./mvnw spring-boot:run
 ```
 
 The API refuses to start without a JWT secret of at least 32 characters.
 
-**2. Web** (`auth-web`, port 4200). The API address is in `src/environments/environment.ts`.
+**2. Web** (`expense-web`, port 4200). The API address is in `src/environments/environment.ts`.
 
 ```bash
-cd auth-web
+cd expense-web
 npm install
 npm start
 ```
@@ -77,14 +77,14 @@ npm start
 ## Tests
 
 ```bash
-cd auth-api && ./mvnw test                  # 15 tests: sign-up → sign-in → record flow on H2, access control, validation, CORS, JWT
-cd auth-web && npx ng test --watch=false    # 10 tests: route guard, interceptor, components
+cd expense-api && ./mvnw test                  # 15 tests: sign-up → sign-in → record flow on H2, access control, validation, CORS, JWT
+cd expense-web && npx ng test --watch=false    # 10 tests: route guard, interceptor, components
 ```
 
 ## Project structure
 
 ```
-auth-api/   Spring Boot API: controller, service, repository, entity, dto, security, exception
-auth-web/   Angular app: components (login, register, dashboard), services, auth guard and interceptor
+expense-api/   Spring Boot API: controller, service, repository, entity, dto, security, exception
+expense-web/   Angular app: components (login, register, dashboard), services, auth guard and interceptor
 docs/       Angular study notes written while building the front end
 ```

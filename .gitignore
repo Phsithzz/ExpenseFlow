@@ -1,12 +1,12 @@
 # Backend
-auth-api/target/
-auth-api/.mvn/wrapper/maven-wrapper.jar
-auth-api/HELP.md
+expense-api/target/
+expense-api/.mvn/wrapper/maven-wrapper.jar
+expense-api/HELP.md
 
 # Frontend
-auth-web/node_modules/
-auth-web/.angular/
-auth-web/dist/
+expense-web/node_modules/
+expense-web/.angular/
+expense-web/dist/
 
 # IDE & Editors
 .idea/
@@ -24,4 +24,4 @@ desktop.ini
 *.log
 
 # Local secrets for the API
-auth-api/src/main/resources/application-local.properties
+expense-api/src/main/resources/application-local.properties
