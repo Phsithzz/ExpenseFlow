@@ -3,6 +3,8 @@
 A personal income and expense tracker. Sign up, sign in, record transactions, and see your
 totals. **Angular 22** front end and a **Spring Boot 4** REST API secured with **JWT**.
 
+![Dashboard with balance, income, expenses and recent transactions](docs/screenshots/dashboard.png)
+
 ## Features
 
 - Sign up and sign in; passwords are stored as BCrypt hashes
