@@ -3,6 +3,8 @@
 A personal income and expense tracker. Sign up, sign in, record transactions, and see your
 totals. **Angular 22** front end and a **Spring Boot 4** REST API secured with **JWT**.
 
+**Live demo:** https://expenseflow-web.vercel.app (sign up with any email to try it). The API runs on a free Render instance that sleeps when idle, so the first request after a pause can take two to three minutes.
+
 ![Dashboard with balance, income, expenses and recent transactions](docs/screenshots/dashboard.png)
 
 ## Features
